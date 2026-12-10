@@ -73,16 +73,22 @@ def solve(data):
                     lst.append(j)
 
     # One Dijkstra per distinct source, early-stopping at its last target.
+    # Heap and adjacency bindings are localized: the inner loop runs hot
+    # (up to ~160k relaxations per test) and a global lookup per pop/push
+    # costs measurable time at that scale.
+    pop = heappop
+    push = heappush
     for s, targets in by_src.items():
         dist = [INF] * n
         dist[s] = 0
         heap = [(0, s)]
         remaining = len(targets)
+        tgt_get = targets.get
         while heap and remaining:
-            du, u = heappop(heap)
+            du, u = pop(heap)
             if du != dist[u]:
                 continue
-            lst = targets.get(u)
+            lst = tgt_get(u)
             if lst is not None:
                 for j in lst:
                     ans[j] = du
@@ -96,7 +102,7 @@ def solve(data):
                 nd = du + w[k]
                 if nd < dist[v]:
                     dist[v] = nd
-                    heappush(heap, (nd, v))
+                    push(heap, (nd, v))
         if remaining:
             for lst in targets.values():
                 if ans[lst[0]] is None:
